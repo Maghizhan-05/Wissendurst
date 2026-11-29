@@ -4,6 +4,8 @@ Wissendurst'27 is a full-stack medical-symposium platform for publishing events,
 
 The application supports approval-free signup with college-ID evidence, capacity-safe registration and payment workflows, General Registration, event-specific administrators, editable public content, and optional consent-first analytics.
 
+Current team-event operations include rejected-payment roster correction, online-event teammate onboarding with teammate-owned password setup and safe invitation resend, and an administrator-managed public sign-up guide. These features require all migrations through `0041_signup_guide_content.sql`.
+
 ## Technology
 
 - Next.js 16 App Router and React 19
