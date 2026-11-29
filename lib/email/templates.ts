@@ -221,3 +221,27 @@ export function generalRegistrationRejectedEmail(name: string, note: string | nu
     ),
   };
 }
+
+/**
+ * Online-event teammate invitation (0040). `link` is a fresh one-time
+ * account-setup link; it is only ever placed in this email.
+ */
+export function teammateInvitationEmail(
+  r: { fullName: string; participantId: string | null; eventTitle: string | null; headName: string | null },
+  link: string,
+) {
+  const event = r.eventTitle ? `<strong>${esc(r.eventTitle)}</strong>` : "an online event";
+  const by = r.headName ? `${esc(r.headName)} added you to their team for ${event}` : `You were added to a team for ${event}`;
+  return {
+    subject: "You've been added to a Wissendurst'27 team — set up your account",
+    html: shell(
+      `Hi ${esc(r.fullName || "there")}`,
+      `<p style="line-height:1.6;color:#102a2a;">${by} on Wissendurst'27.${
+        r.participantId ? ` Your participant ID is ${pid(r.participantId)}.` : ""
+      }</p>
+       <p style="line-height:1.6;color:#102a2a;">Choose your own password to sign in, check your details and follow the team's registration.</p>
+       <p style="line-height:1.6;color:#627775;">This link works once and expires soon. If it has expired, ask your team head to resend the invitation. If you didn't expect this email, you can ignore it.</p>`,
+      { label: "Set up my account", href: link },
+    ),
+  };
+}

@@ -194,7 +194,7 @@ export default async function EventPage({
           ? `${formatTime(event.start_time)} – ${formatTime(event.end_time)}`
           : "TBA",
     },
-    { icon: MapPin, label: "Venue", value: event.venue ?? "TBA" },
+    { icon: MapPin, label: "Venue", value: event.venue ?? (event.is_online ? "Online" : "TBA") },
     {
       icon: IndianRupee,
       label: "Fee",
@@ -248,6 +248,7 @@ export default async function EventPage({
               <Badge tone="brand">
                 <CategoryName slug={event.category} />
               </Badge>
+              {event.is_online && <Badge tone="neutral">Online event</Badge>}
               {!event.is_live && <Badge tone="warning">Coming soon</Badge>}
               {event.is_live && !event.registration_open && (
                 <Badge tone="alert">Closed</Badge>
@@ -280,6 +281,7 @@ export default async function EventPage({
                 existing={activeRegistration}
                 expiredIntent={expiredIntent}
                 teamEnabled={event.team_enabled}
+                isOnline={event.is_online}
                 teamMin={event.team_min}
                 teamMax={event.team_max}
                 teamPrices={teamPrices}

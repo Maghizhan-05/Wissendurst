@@ -64,6 +64,7 @@ function RegisterCtaBody({
   discountPaise = 0,
   existing,
   teamEnabled = false,
+  isOnline = false,
   teamMin = 2,
   teamMax = 4,
   teamPrices = [],
@@ -89,6 +90,8 @@ function RegisterCtaBody({
   /** A live registration (cancelled rows / expired intents are passed as null). */
   existing: (RegistrationRow & { state?: RegistrationState | null }) | null;
   teamEnabled?: boolean;
+  /** Online event (0040): team heads may add teammates without an account. */
+  isOnline?: boolean;
   teamMin?: number;
   teamMax?: number;
   /** Price of every team size 1..teamMax for this user (offers applied). */
@@ -270,6 +273,7 @@ function RegisterCtaBody({
         teamMin={teamMin}
         teamMax={teamMax}
         head={head}
+        allowNewTeammate={isOnline}
       />
       </div>
     );

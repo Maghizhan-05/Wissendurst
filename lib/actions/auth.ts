@@ -55,6 +55,9 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (error) {
     return { ok: false, error: "Invalid email or password." };
   }
+  // A password sign-in proves an invited teammate (0040) has claimed the
+  // account; resends stop. No-op for everyone else; never blocks sign-in.
+  await supabase.rpc("complete_my_teammate_invitation").then(() => undefined, () => undefined);
 
   // Sign-up is approval-free (0035). A banned account keeps its session only
   // to see the blocked notice; an incomplete profile finishes itself first.
@@ -217,6 +220,7 @@ export async function updatePassword(
     password: parsed.data.password,
   });
   if (error) return { ok: false, error: error.message };
+  await supabase.rpc("complete_my_teammate_invitation").then(() => undefined, () => undefined);
   revalidatePath("/", "layout");
   redirect("/dashboard?reset=1");
 }

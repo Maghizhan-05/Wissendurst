@@ -8,6 +8,8 @@ import { EventAdminAccessEditor } from "@/components/admin/event-admin-access-ed
 import { getAssignableEvents, getAssignmentsOfUser, getEventsByIds } from "@/lib/data/event-admin";
 import { UserBanForm } from "@/components/admin/user-ban-form";
 import { IdCardImage } from "@/components/admin/id-card-image";
+import { ResendInvitationButton } from "@/components/registration/resend-invitation-button";
+import { getTeammateInvitations } from "@/lib/data/teammate-invitations";
 import { getIdCardSignedUrl } from "@/lib/actions/admin";
 import { EmptyState } from "@/components/ui/misc";
 import { getProfileNames, getUserBanState, getUserWithRegistrations } from "@/lib/data/admin";
@@ -33,6 +35,9 @@ export default async function AdminUserPage({
   const ban = await getUserBanState(profile.id);
   const actorIds = [...new Set(ban.history.map((h) => h.actor).filter((a): a is string => a != null))];
   const actors = actorIds.length ? await getProfileNames(actorIds) : new Map<string, string>();
+
+  // Online-event teammate invitation (0040): Users-scope support may resend.
+  const invitation = (await getTeammateInvitations([profile.id]))[profile.id] ?? null;
 
   // Private college ID card (Users scope, same as the retired approval page).
   const idCardUrl = profile.id_card_path ? await getIdCardSignedUrl(profile.id_card_path) : null;
@@ -125,6 +130,25 @@ export default async function AdminUserPage({
         <p className="mt-1 text-sm text-muted">Submitted at sign-up. The link expires after 10 minutes.</p>
         <IdCardImage url={idCardUrl} hasCard={Boolean(profile.id_card_path)} className="mt-4" />
       </section>
+
+      {invitation && (
+        <section aria-labelledby="team-invitation" className="rounded-2xl border border-border bg-surface p-6">
+          <h2 id="team-invitation" className="font-display text-lg font-semibold text-foreground">
+            Team invitation
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            This account was created by a team head for an online event.{" "}
+            {invitation.claimed
+              ? "The participant has set their own password."
+              : "The participant hasn't set a password yet. Resend sends a fresh one-time setup link to the account's email."}
+          </p>
+          {!invitation.claimed && (
+            <div className="mt-4">
+              <ResendInvitationButton profileId={profile.id} coolingDown={invitation.coolingDown} />
+            </div>
+          )}
+        </section>
+      )}
 
       {viewer.is_super_admin && (
         <div className="rounded-2xl border border-border bg-surface p-6">

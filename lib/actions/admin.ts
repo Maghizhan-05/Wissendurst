@@ -57,6 +57,7 @@ function rowFromInput(input: EventInput, coordinators: EventCoordinator[]) {
     registration_open: !!input.registration_open,
     featured: !!input.featured,
     is_live: !!input.is_live,
+    is_online: !!input.is_online,
     parent_event_id: input.parent_event_id ? input.parent_event_id : null,
     upi_id: input.upi_id ? input.upi_id : null,
     // Legacy discount_enabled / discount_amount columns are retired (0019)
@@ -276,6 +277,7 @@ function parseEventForm(formData: FormData) {
     registration_open: formData.get("registration_open") === "on",
     featured: formData.get("featured") === "on",
     is_live: formData.get("is_live") === "on",
+    is_online: formData.get("is_online") === "on",
     parent_event_id: formData.get("parent_event_id") || "",
     upi_id: formData.get("upi_id"),
     team_enabled: formData.get("team_enabled") === "on",

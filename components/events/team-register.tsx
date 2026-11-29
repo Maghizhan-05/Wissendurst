@@ -34,6 +34,7 @@ export function TeamRegister({
   teamMin,
   teamMax,
   head,
+  allowNewTeammate = false,
 }: {
   eventId: string;
   slug: string;
@@ -44,6 +45,8 @@ export function TeamRegister({
   teamMin: number;
   teamMax: number;
   head: Head;
+  /** Online team event (0040): teammates without an account can be added. */
+  allowNewTeammate?: boolean;
 }) {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [name, setName] = useState("");
@@ -120,6 +123,7 @@ export function TeamRegister({
           members={members}
           full={teamSize >= teamMax}
           teamMax={teamMax}
+          allowNewTeammate={allowNewTeammate}
           onAdd={(m) => setMembers((prev) => [...prev, m])}
         />
       </div>

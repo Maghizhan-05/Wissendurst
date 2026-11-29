@@ -74,6 +74,8 @@ export interface EventRow {
   registration_open: boolean;
   featured: boolean;
   is_live: boolean; // false = "Coming soon" (locked), no registration
+  /** Held online (0040): team heads may add teammates without an account. */
+  is_online: boolean;
   upi_id: string | null; // per-event UPI; resolved leaf-first up the tree
   /** @deprecated Retired by 0019 (directed Event Offers); kept, never used. */
   discount_enabled: boolean;

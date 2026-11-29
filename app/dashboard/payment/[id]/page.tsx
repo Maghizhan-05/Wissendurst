@@ -19,6 +19,7 @@ import { upiQrDataUrl } from "@/lib/payment";
 import { getDefaultEventUpiId } from "@/lib/data/payment-settings";
 import { formatINR } from "@/lib/utils";
 import { teamRosterMode } from "@/lib/team-roster-mode";
+import { getTeammateInvitations } from "@/lib/data/teammate-invitations";
 import { WithdrawRegistration } from "@/components/registration/withdraw-registration";
 import { TEAM_MEMBER_WITHDRAW_GUIDANCE, withdrawalKind } from "@/lib/registration-withdrawal";
 import {
@@ -99,6 +100,10 @@ export default async function PaymentPage({
         getTeamSizePrices(event.id),
       ])
     : [null, []];
+  // Online events (0040): unclaimed invitations the head may resend.
+  const invitations = team
+    ? await getTeammateInvitations(team.members.filter((m) => !m.is_head).map((m) => m.id))
+    : {};
   const hasEvidence = Boolean(
     registration.payment_screenshot ||
     registration.transaction_id ||
@@ -235,6 +240,8 @@ export default async function PaymentPage({
                 members={team.members}
                 editable={rosterMode === "editable" || rosterMode === "reopen"}
                 reopen={rosterMode === "reopen"}
+                allowNewTeammate={event.is_online}
+                invitations={invitations}
                 locked={teamLocked}
                 teamMin={event.team_min}
                 teamMax={event.team_max}

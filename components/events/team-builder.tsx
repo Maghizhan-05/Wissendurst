@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Crown, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input, Label } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { lookupTeamMember, type TeamMember } from "@/lib/actions/registration";
 import { cn, formatINR } from "@/lib/utils";
+import { NewTeammateForm } from "@/components/events/new-teammate-form";
 
 /** Shared pieces of team registration and pre-payment team editing (0030). */
 
@@ -69,14 +70,17 @@ export function MemberRow({
   head,
   onRemove,
   flag,
+  action,
 }: {
   title: string;
   subtitle: string;
   head?: boolean;
   onRemove?: () => void;
   flag?: string;
+  /** Extra control under the row (e.g. Resend invitation, 0040). */
+  action?: ReactNode;
 }) {
-  return (
+  const row = (
     <div
       className={cn(
         "flex items-center justify-between rounded-xl border bg-surface-2/40 px-3 py-2.5",
@@ -111,6 +115,13 @@ export function MemberRow({
       )}
     </div>
   );
+  if (!action) return row;
+  return (
+    <div className="space-y-1.5">
+      {row}
+      <div className="pl-11">{action}</div>
+    </div>
+  );
 }
 
 /** Participant-ID input that looks a teammate up and hands them back. */
@@ -123,9 +134,12 @@ export function AddTeammate({
   teamMax,
   onAdd,
   headRegistrationId,
+  allowNewTeammate = false,
 }: {
   /** Editing an existing team (its own members aren't "already registered"). */
   headRegistrationId?: string;
+  /** Online team event (0040): the head may also enter a teammate without an account. */
+  allowNewTeammate?: boolean;
   eventId: string;
   headId: string;
   headParticipantId: string;
@@ -169,7 +183,7 @@ export function AddTeammate({
     });
   }
 
-  return (
+  const byId = (
     <div className="flex gap-2">
       <Input
         ref={inputRef}
@@ -189,6 +203,24 @@ export function AddTeammate({
       <Button type="button" variant="secondary" onClick={add} loading={looking} disabled={full}>
         <UserPlus className="size-4" aria-hidden /> Add
       </Button>
+    </div>
+  );
+  if (!allowNewTeammate) return byId;
+  return (
+    <div>
+      {byId}
+      <NewTeammateForm
+        eventId={eventId}
+        headRegistrationId={headRegistrationId}
+        disabled={full}
+        onAdd={(m) => {
+          if (m.id === headId || members.some((x) => x.id === m.id)) {
+            toast.error("That teammate is already on the team.");
+            return;
+          }
+          onAdd(m);
+        }}
+      />
     </div>
   );
 }

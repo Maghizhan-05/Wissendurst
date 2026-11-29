@@ -50,6 +50,7 @@ export function EventCard({
         </div>
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <Badge tone="brand"><CategoryName slug={event.category} /></Badge>
+          {event.is_online && <Badge tone="neutral">Online</Badge>}
           {isContainer && (
             <Badge tone="neutral">
               <Layers className="size-3" /> {subEventCount} events

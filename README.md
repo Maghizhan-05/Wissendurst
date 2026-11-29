@@ -222,6 +222,30 @@ cooldown per registration/team and no automatic retry.
 Refresh before making another deliberate request. A connection check plus an
 approved resend and actual inbox receipt are required to verify delivery.
 
+### Online-event teammate invitations
+
+Events marked **Online event** in the admin event form that also allow teams
+let a signed-in team head add a teammate who has no account yet. The head
+enters the same details sign-up requires (including the teammate's college ID
+card) and confirms the teammate agreed. The server creates the teammate's real
+account through the Supabase Admin API **without a password**, activates it
+with a participant ID and adds it to the team through the normal team
+registration rules (bans, uniqueness, capacity and pricing still apply). An
+email that already has an account is never duplicated: add that person by
+participant ID instead. Offline events only accept existing participants.
+
+The invitation is sent through this application SMTP (logged as
+`teammate_invitation`) after the team is saved. It contains a one-time
+account-setup link to `/invite`; the token travels only in the URL fragment
+and is never stored or logged. Opening it and pressing **Set up my account**
+starts a fresh session, then the teammate chooses their own password and all
+other sessions end. The link's lifetime is the Supabase Auth email OTP expiry
+(Authentication → Providers → Email). The team head (on the payment page) and
+Users-scope admins (on the user's admin page) can **Resend invitation** until
+the teammate has set a password; each resend creates a fresh link for the same
+account, is audited and has a five-minute cooldown. No teammate email is sent
+when SMTP is not configured; the outcome is shown as not configured.
+
 These variables configure application notifications only. Supabase Auth
 password-reset/confirmation emails use Supabase's separate SMTP or Send Email
 Hook settings; configuring application SMTP does not configure Auth email.

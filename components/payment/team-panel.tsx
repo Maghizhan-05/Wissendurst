@@ -23,6 +23,7 @@ import {
 } from "@/components/events/team-builder";
 import { editTeamRoster, type ActionResult, type TeamMember } from "@/lib/actions/registration";
 import { teamLabel } from "@/lib/team-label";
+import { ResendInvitationButton } from "@/components/registration/resend-invitation-button";
 import { cn, formatINR } from "@/lib/utils";
 
 export type PanelMember = {
@@ -66,6 +67,8 @@ export function TeamPanel({
   editable,
   locked,
   reopen = false,
+  allowNewTeammate = false,
+  invitations = {},
   teamMin,
   teamMax,
   prices,
@@ -83,6 +86,10 @@ export function TeamPanel({
   locked: boolean;
   /** Rejected team (0039): saving re-opens it as a fresh intent. */
   reopen?: boolean;
+  /** Online team event (0040): teammates without an account can be added. */
+  allowNewTeammate?: boolean;
+  /** Unclaimed teammate invitations the head may resend (0040). */
+  invitations?: Record<string, { claimed: boolean; coolingDown: boolean }>;
   teamMin: number;
   teamMax: number;
   prices: TeamSizePriceView[];
@@ -191,7 +198,21 @@ export function TeamPanel({
       <div className="mt-4 space-y-2">
         <MemberRow title={`${head.full_name} (you)`} subtitle={head.participant_id} head />
         {!editing &&
-          others.map((m) => <MemberRow key={m.id} title={m.full_name} subtitle={m.participant_id} />)}
+          others.map((m) => {
+            const inv = invitations[m.id];
+            return (
+              <MemberRow
+                key={m.id}
+                title={m.full_name}
+                subtitle={m.participant_id}
+                action={
+                  inv && !inv.claimed ? (
+                    <ResendInvitationButton profileId={m.id} coolingDown={inv.coolingDown} />
+                  ) : undefined
+                }
+              />
+            );
+          })}
         {editing &&
           draft.map((m) => (
             <MemberRow
@@ -218,6 +239,7 @@ export function TeamPanel({
               headId={head.id}
               headParticipantId={head.participant_id}
               headRegistrationId={registrationId}
+              allowNewTeammate={allowNewTeammate}
               members={draft}
               full={size >= teamMax}
               teamMax={teamMax}

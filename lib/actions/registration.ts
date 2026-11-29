@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyRegistrationConfirmed } from "@/lib/email/notify";
+import { sendInitialInvitations } from "@/lib/teammates/server";
 import type { RegistrationRow } from "@/types/database";
 
 /**
@@ -272,6 +273,10 @@ export async function registerTeam(formData: FormData): Promise<ActionResult> {
   revalidatePath("/dashboard/registrations");
   revalidatePath(`/events/${slug}`);
 
+  // Online events (0040): first invitation for teammates the head just
+  // created. Best effort — the registration already succeeded.
+  await sendInitialInvitations(memberIds, user.id);
+
   // Confirmation emails only for a free team (confirmed immediately); paid
   // teams are emailed when the head's payment is verified.
   if (reg.registration_status === "confirmed") {
@@ -324,6 +329,7 @@ export async function editTeamRoster(formData: FormData): Promise<ActionResult> 
     return { ok: false, error: mapRpcError(error.message) };
   }
   const reg = (Array.isArray(data) ? data[0] : data) as RegistrationRow | null;
+  await sendInitialInvitations(memberIds, user.id);
 
   revalidatePath("/dashboard/registrations");
   revalidatePath(`/dashboard/payment/${registrationId}`);

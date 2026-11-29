@@ -1,6 +1,6 @@
 import type { DeliveryOutcome, CheckOutcome } from './delivery.ts';
 export type DeliveryContext = {
- kind: 'welcome' | 'registration_confirmed' | 'payment_status' | 'smtp_check';
+ kind: 'welcome' | 'registration_confirmed' | 'payment_status' | 'smtp_check' | 'teammate_invitation';
  source: 'automatic' | 'manual' | 'check';
  registrationId?: string | null;
  actorId?: string | null;
