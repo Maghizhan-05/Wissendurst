@@ -160,6 +160,7 @@ npm run test:db     # Disposable local PostgreSQL migration/business-rule tests
 - Approval-free profile completion with private college-ID upload
 - Permanent participant IDs and stable team codes
 - Solo and team registration, payment-intent resume/retry, UPI evidence upload, and registration history
+- Team heads can edit a team whose payment was rejected: saving re-opens it as a fresh unpaid intent that must win a seat for every member, uses the current team-size price and starts a new 72-hour hold; the rejected evidence stays on record and new payment evidence locks the roster again
 - General Registration with a dedicated payment identity and covered-event benefits
 
 ### Administration

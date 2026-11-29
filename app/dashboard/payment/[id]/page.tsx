@@ -18,6 +18,7 @@ import { resolveEventUpiId } from "@/lib/data/events";
 import { upiQrDataUrl } from "@/lib/payment";
 import { getDefaultEventUpiId } from "@/lib/data/payment-settings";
 import { formatINR } from "@/lib/utils";
+import { teamRosterMode } from "@/lib/team-roster-mode";
 import { WithdrawRegistration } from "@/components/registration/withdraw-registration";
 import { TEAM_MEMBER_WITHDRAW_GUIDANCE, withdrawalKind } from "@/lib/registration-withdrawal";
 import {
@@ -103,15 +104,11 @@ export default async function PaymentPage({
     registration.transaction_id ||
     registration.duplicate_of,
   );
-  const teamEditable =
-    isTeamHead &&
-    registration.registration_status === "pending" &&
-    registration.payment_status === "unpaid" &&
-    !hasEvidence &&
-    Boolean(holdUntil);
+  // D-032 A: a rejected team's head may also edit, which re-opens the team.
+  const rosterMode = isTeamHead ? teamRosterMode(registration, holdUntil) : null;
+  const teamEditable = rosterMode === "editable";
   const teamLocked =
-    isTeamHead &&
-    !teamEditable &&
+    rosterMode === "locked" &&
     (hasEvidence || registration.payment_status !== "unpaid");
   // D-029: an eligible solo intent or team head may withdraw before paying.
   const withdrawKind = withdrawalKind(registration, team?.members.length);
@@ -236,7 +233,8 @@ export default async function PaymentPage({
                 teamName={team.name}
                 teamCode={team.code}
                 members={team.members}
-                editable={teamEditable}
+                editable={rosterMode === "editable" || rosterMode === "reopen"}
+                reopen={rosterMode === "reopen"}
                 locked={teamLocked}
                 teamMin={event.team_min}
                 teamMax={event.team_max}

@@ -65,6 +65,7 @@ export function TeamPanel({
   members,
   editable,
   locked,
+  reopen = false,
   teamMin,
   teamMax,
   prices,
@@ -80,6 +81,8 @@ export function TeamPanel({
   editable: boolean;
   /** Head after payment evidence: show why it can't change. */
   locked: boolean;
+  /** Rejected team (0039): saving re-opens it as a fresh intent. */
+  reopen?: boolean;
   teamMin: number;
   teamMax: number;
   prices: TeamSizePriceView[];
@@ -265,6 +268,14 @@ export function TeamPanel({
             </Button>
           </div>
         </>
+      )}
+
+      {reopen && (
+        <p className="mt-4 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-foreground">
+          Your payment was rejected, so you can change your team before paying again. Saving re-opens the
+          registration: it needs a free seat for every member, uses the current team price for the new team
+          size and starts a new 72-hour hold. Your rejected payment stays on record.
+        </p>
       )}
 
       {!editing && locked && (

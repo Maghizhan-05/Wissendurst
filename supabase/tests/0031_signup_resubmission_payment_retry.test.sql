@@ -181,7 +181,10 @@ set role authenticated;
 select pg_temp.as_user(11);
 select pg_temp.expect_error($q$select public.submit_payment((pg_temp.reg(11, 'team')).id, 'UTR44444444', 'x.png')$q$, 'TEAM_HEAD_PAYS');
 select pg_temp.as_user(10);
-select pg_temp.expect_error($q$select public.edit_team_roster((pg_temp.reg(10, 'team')).id, array[pg_temp.u(11), pg_temp.u(12)], 'Retry Team')$q$, 'ROSTER_LOCKED');
+-- 0039 (D-032 A): a rejected team is no longer roster-locked (re-open rules are
+-- tested in 0039_*); adding an unapproved teammate is still refused, nothing changes.
+select pg_temp.expect_error($q$select public.edit_team_roster((pg_temp.reg(10, 'team')).id, array[pg_temp.u(11), pg_temp.u(12)], 'Retry Team')$q$, 'MEMBER_NOT_APPROVED');
+select pg_temp.check((pg_temp.reg(10, 'team')).registration_status = 'rejected', '5: refused re-open leaves the team rejected');
 select (public.submit_payment((pg_temp.reg(10, 'team')).id, 'UTR44444444', 'team-b.png')).payment_status = 'under_review';
 select pg_temp.expect_error($q$select public.edit_team_roster((pg_temp.reg(10, 'team')).id, array[pg_temp.u(11)], 'Renamed')$q$, 'ROSTER_LOCKED');
 reset role;
