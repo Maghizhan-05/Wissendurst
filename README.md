@@ -151,6 +151,8 @@ npm run test:db     # Disposable local PostgreSQL migration/business-rule tests
 
 - Landing page, Events catalogue and event detail pages
 - Schedule, About, and General Registration pages
+- A “How to sign up” guide at `/guide`, linked from the home page and edited by content admins under **Site content → Sign-up guide**: up to 12 ordered plain-text sections (no HTML) with optional image, site or https link, and per-section visibility; invalid stored values fall back to the built-in guide
+- Online events (badge in listings) where team heads can add teammates who don't have an account yet
 - Light and dark themes, optional admin-managed backgrounds, and responsive 3D presentation
 - Event categories, filter groups, team pricing, timed price windows, directed offers, coordinator contacts, and event rules
 

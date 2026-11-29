@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { HeroScene } from "@/components/three/hero-scene";
 import { Reveal } from "@/components/motion/reveal";
@@ -68,6 +69,12 @@ export function Hero({ hero }: { hero: LandingContent["hero"] }) {
                 </ButtonLink>
               )}
             </div>
+            <p className="mt-4 text-sm text-muted">
+              New here?{" "}
+              <Link href="/guide" className="font-medium text-brand underline-offset-4 hover:underline">
+                How to sign up
+              </Link>
+            </p>
           </Reveal>
         </div>
 

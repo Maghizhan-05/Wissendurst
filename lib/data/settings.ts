@@ -7,6 +7,7 @@ import { EMPTY_APPEARANCE, mergeAppearance, type Appearance } from "@/lib/conten
 import { EMPTY_SOCIAL, mergeSocial, type SocialSettings } from "@/lib/content/social";
 import { DEFAULT_BACKGROUNDS, mergeBackgrounds, type SiteBackgrounds } from "@/lib/content/backgrounds";
 import { DEFAULT_SCHEDULE, mergeSchedule, type ScheduleContent } from "@/lib/content/schedule";
+import { DEFAULT_GUIDE, mergeGuide, type GuideContent } from "@/lib/content/guide";
 
 /**
  * Reads the editable landing content, merged over built-in defaults. Resilient:
@@ -128,5 +129,30 @@ export const getScheduleContent = cache(async (): Promise<ScheduleContent> => {
     return mergeSchedule((data as { schedule?: unknown } | null)?.schedule ?? null);
   } catch {
     return DEFAULT_SCHEDULE;
+  }
+});
+
+/**
+ * "How to sign up" guide (0041) merged over defaults; defaults on any error.
+ * Anonymous read of site_settings.guide only — no user, registration or
+ * payment data.
+ */
+export const getGuideContent = cache(async (): Promise<GuideContent> => {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return DEFAULT_GUIDE;
+    const supabase = createAnonClient(url.trim(), key.trim(), {
+      auth: { persistSession: false },
+    });
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("guide")
+      .eq("id", 1)
+      .maybeSingle();
+    if (error) return DEFAULT_GUIDE;
+    return mergeGuide((data as { guide?: unknown } | null)?.guide ?? null);
+  } catch {
+    return DEFAULT_GUIDE;
   }
 });

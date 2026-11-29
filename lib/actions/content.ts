@@ -9,6 +9,7 @@ import { aboutSchema } from "@/lib/content/about";
 import { appearanceSchema } from "@/lib/content/appearance";
 import { socialSchema } from "@/lib/content/social";
 import { scheduleSchema } from "@/lib/content/schedule";
+import { guideSchema } from "@/lib/content/guide";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -42,7 +43,7 @@ function firstIssue(error: z.ZodError): string {
 }
 
 async function saveColumn(
-  column: "content" | "about" | "appearance" | "social" | "schedule" | "backgrounds",
+  column: "content" | "about" | "appearance" | "social" | "schedule" | "backgrounds" | "guide",
   value: unknown,
 ): Promise<string | null> {
   const supabase = await createClient();
@@ -222,4 +223,58 @@ export async function updateScheduleContent(
   revalidatePath("/schedule");
   revalidatePath("/admin/content/schedule");
   return { ok: true, message: "Schedule page updated." };
+}
+
+export type GuideUploadResult = { ok: true; path: string } | { ok: false; error: string };
+
+/**
+ * Uploads an image for the "How to sign up" guide (0041) into the public
+ * site-images bucket under guide/. Content admins only; checked by declared
+ * MIME type AND leading bytes. Nothing changes publicly until the guide is saved.
+ */
+export async function uploadGuideImage(formData: FormData): Promise<GuideUploadResult> {
+  await requireScope("content");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose an image to upload." };
+  if (!BACKGROUND_TYPES.includes(file.type as never)) return { ok: false, error: "Upload a PNG, JPG or WebP image." };
+  if (file.size > BACKGROUND_MAX_BYTES) return { ok: false, error: "Image is too large (max 5 MB)." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const sniffed = sniffImageType(bytes);
+  if (!sniffed || sniffed !== file.type) return { ok: false, error: "That file isn't a valid PNG, JPG or WebP image." };
+  const ext = sniffed === "image/png" ? "png" : sniffed === "image/jpeg" ? "jpg" : "webp";
+  const path = `guide/${randomUUID()}.${ext}`;
+  const { error } = await createAdminClient()
+    .storage.from("site-images")
+    .upload(path, bytes, { contentType: sniffed, cacheControl: "31536000", upsert: false });
+  if (error) {
+    console.error("guide image upload failed:", { code: "UPLOAD_FAILED" });
+    return { ok: false, error: "Could not upload the image. Please try again." };
+  }
+  return { ok: true, path };
+}
+
+export async function updateGuideContent(
+  _prev: ContentState,
+  formData: FormData,
+): Promise<ContentState> {
+  await requireScope("content");
+  const raw = readJson(formData, "guide");
+  if (raw === undefined) return { ok: false, error: "Could not read the form data." };
+  const result = guideSchema.safeParse(raw);
+  if (!result.success) return { ok: false, error: firstIssue(result.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("site_settings")
+    .upsert({ id: 1, guide: result.data }, { onConflict: "id" });
+  if (error) {
+    console.error("site_settings guide save failed:", { code: error.code });
+    if (error.message?.includes("GUIDE_IMAGE_NOT_FOUND")) {
+      return { ok: false, error: "An image is missing — upload it again." };
+    }
+    return { ok: false, error: "Could not save changes." };
+  }
+  revalidatePath("/guide");
+  revalidatePath("/admin/content/guide");
+  return { ok: true, message: "Sign-up guide updated." };
 }
