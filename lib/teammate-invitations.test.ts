@@ -14,6 +14,7 @@ import {
   type InviteSendDeps,
   type ProvisionDeps,
 } from "./teammates/invitation.ts";
+import { classifyTeammateAuthError } from "./teammates/auth-error.ts";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const read = (f: string) => readFileSync(ROOT + f, "utf8");
@@ -107,14 +108,14 @@ test("link-generation failure is audited as a failed send without a raw provider
 });
 
 function provisionHarness(over: Partial<ProvisionDeps> = {}) {
-  const calls = { create: 0, upload: 0, activate: [] as unknown[], provision: [] as unknown[] };
+  const calls = { create: 0, state: 0, upload: 0, activate: [] as unknown[], provision: [] as unknown[] };
   let state = { approved: false, hasIdCard: false, participantId: null as string | null };
   const deps: ProvisionDeps = {
     findProfileByEmail: async () => null,
     invitedBy: async () => HEAD,
     createUser: async () => { calls.create++; return { id: MATE }; },
     provision: async (...a) => { calls.provision.push(a); },
-    profileState: async () => state,
+    profileState: async () => { calls.state++; return state; },
     uploadIdCard: async () => { calls.upload++; return `${MATE}/card.png`; },
     activate: async (id, path) => { calls.activate.push([id, path]); state = { approved: true, hasIdCard: true, participantId: "W27/E/0100" }; return "W27/E/0100"; },
     log: () => {},
@@ -124,6 +125,48 @@ function provisionHarness(over: Partial<ProvisionDeps> = {}) {
 }
 const input = { headId: HEAD, eventId: EVENT, consent: true, email: "mate@example.test",
   details: { full_name: "Mate", phone: "9876543210", college: "College", course: "BSc", year: "2" } };
+
+test("explicit email_exists is the only duplicate Auth error", () => {
+  assert.deepEqual(classifyTeammateAuthError({ code: "email_exists", status: 422 }), { exists: true });
+});
+
+test("non-duplicate 422 Auth errors are sanitized failures, never existing accounts", () => {
+  const cases = [
+    [{ code: "validation_failed", status: 422 }, { status: 422, code: "validation_failed" }],
+    [{ status: 422 }, { status: 422 }],
+    [{ code: "user_banned", status: 422 }, { status: 422, code: "user_banned" }],
+  ] as const;
+  for (const [error, diagnostic] of cases) {
+    assert.deepEqual(classifyTeammateAuthError(error), {
+      exists: false,
+      diagnostic: { event: "teammate_auth_create", outcome: "failed", ...diagnostic },
+    });
+  }
+});
+
+test("Auth diagnostics allowlist fields and reject unbounded provider data", () => {
+  const classified = classifyTeammateAuthError({
+    code: `validation_failed_${"x".repeat(80)}_mate@example.test`,
+    status: "422",
+    message: "raw provider message for mate@example.test",
+    metadata: { email: "mate@example.test", token: "secret" },
+    stack: "private stack",
+  });
+  assert.deepEqual(classified, {
+    exists: false,
+    diagnostic: { event: "teammate_auth_create", outcome: "failed" },
+  });
+  assert.deepEqual(Object.keys(classified.diagnostic).sort(), ["event", "outcome"]);
+  assert.doesNotMatch(JSON.stringify(classified), /mate@example\.test|raw provider|metadata|private stack|secret/);
+});
+
+test("server Auth wiring uses the classifier and has no broad 422 duplicate fallback", () => {
+  const src = read("lib/teammates/server.ts");
+  assert.match(src, /classifyTeammateAuthError\(error\)/);
+  assert.match(src, /console\.info\("teammate_invitation", classified\.diagnostic\)/);
+  assert.doesNotMatch(src, /status\s*===\s*422/);
+  assert.doesNotMatch(src, /message[^\n]*(email_exists|already|exist)/i);
+});
 
 test("new email: real identity, invitation, ID card, existing activation; no password anywhere", async () => {
   const { deps, calls } = provisionHarness();
@@ -141,6 +184,19 @@ test("new email: real identity, invitation, ID card, existing activation; no pas
   assert.match(src, /generateLink\(\{ type: "recovery", email \}\)/);
   assert.match(src, /hashed_token/);
   assert.doesNotMatch(src, /action_link|email_otp/, "Supabase-hosted link/OTP never used or stored");
+});
+
+test("Auth creation failure is generic, retryable, and stops every downstream mutation", async () => {
+  const h = provisionHarness({ createUser: async () => { h.calls.create++; throw new Error("raw provider mate@example.test"); } });
+  const result = await provisionTeammate(h.deps, input);
+  assert.deepEqual(result, {
+    ok: false,
+    code: "AUTH_FAILED",
+    retryable: true,
+    error: "We couldn't create your teammate's account. Try again.",
+  });
+  assert.deepEqual(h.calls, { create: 1, state: 0, upload: 0, activate: [], provision: [] });
+  assert.doesNotMatch(JSON.stringify(result), /mate@example\.test|raw provider/);
 });
 
 test("existing account is never duplicated: refuse with participant-ID guidance", async () => {

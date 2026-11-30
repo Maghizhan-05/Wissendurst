@@ -6,6 +6,7 @@ import { BUCKETS } from "@/lib/constants";
 import { siteUrl } from "@/lib/utils";
 import { deliverLogged, auditNotificationFailure } from "@/lib/email/audit";
 import { teammateInvitationEmail } from "@/lib/email/templates";
+import { classifyTeammateAuthError } from "./auth-error";
 import {
   provisionTeammate,
   sendTeammateInvitation,
@@ -57,7 +58,9 @@ export async function provisionNewTeammate(args: {
           app_metadata: { wd_invited_by: headId },
         });
         if (error) {
-          if (error.code === "email_exists" || error.status === 422) return { exists: true };
+          const classified = classifyTeammateAuthError(error);
+          if (classified.exists) return { exists: true };
+          console.info("teammate_invitation", classified.diagnostic);
           throw new Error("AUTH_FAILED");
         }
         return { id: data.user.id };
