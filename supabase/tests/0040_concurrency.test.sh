@@ -16,7 +16,7 @@ run >/dev/null <<SQL
 grant all on storage.objects to service_role;
 insert into auth.users (id, email, raw_user_meta_data) select ('00000000-0000-0000-0000-0000000041' || lpad(n::text, 2, '0'))::uuid, 'c'||n||'@x.test',
   json_build_object('full_name','C'||n,'phone','9876543210','college','College','course','BSc','year','2')::jsonb from generate_series(0, 4) n;
-update auth.users set encrypted_password = 'x' where id in ('$(u 0)', '$(u 1)');
+update auth.users set encrypted_password = 'x';
 update auth.users set raw_app_meta_data = jsonb_build_object('wd_invited_by', '$(u 1)') where id in ('$(u 2)', '$(u 3)');
 update public.profiles set approval_status = 'approved' where id in ('$(u 0)', '$(u 1)');
 update public.profiles set role = 'admin', admin_scopes = array['signups'] where id = '$(u 0)';

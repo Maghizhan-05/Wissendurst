@@ -139,8 +139,8 @@ export default async function AdminUserPage({
           <p className="mt-1 text-sm text-muted">
             This account was created by a team head for an online event.{" "}
             {invitation.claimed
-              ? "The participant has set their own password."
-              : "The participant hasn't set a password yet. Resend sends a fresh one-time setup link to the account's email."}
+              ? "The participant has claimed the account through a successful password flow."
+              : "The participant hasn't claimed the account yet. Resend sends a fresh one-time setup link to the account's email."}
           </p>
           {!invitation.claimed && (
             <div className="mt-4">
