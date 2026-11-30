@@ -168,7 +168,7 @@ test("server Auth wiring uses the classifier and has no broad 422 duplicate fall
   assert.doesNotMatch(src, /message[^\n]*(email_exists|already|exist)/i);
 });
 
-test("new email: real identity, invitation, ID card, existing activation; no password anywhere", async () => {
+test("new email: real identity, invitation, ID card and existing activation", async () => {
   const { deps, calls } = provisionHarness();
   const r = await provisionTeammate(deps, input);
   assert.deepEqual(r, { ok: true, profileId: MATE, participantId: "W27/E/0100" });
@@ -179,7 +179,7 @@ test("new email: real identity, invitation, ID card, existing activation; no pas
   assert.match(src, /auth\.admin\.createUser\(\{/);
   assert.match(src, /email_confirm: true/);
   assert.match(src, /app_metadata: \{ wd_invited_by: headId \}/);
-  assert.doesNotMatch(src, /password:/, "no generated/shared password");
+  assert.doesNotMatch(src, /createUser\(\{[\s\S]*?\n\s+password\s*[:,]/, "the app never chooses or shares the teammate's password");
   assert.doesNotMatch(src, /\.inviteUserByEmail\(/, "invite API cannot resend an existing user");
   assert.match(src, /generateLink\(\{ type: "recovery", email \}\)/);
   assert.match(src, /hashed_token/);
@@ -249,6 +249,39 @@ test("partial failures are explicit and a retry resumes the same identity", asyn
   assert.equal(done.calls.provision.length, 1, "the database re-checks ownership/claim on resume");
 });
 
+test("same-head orphan resumes without a second createUser; a different head is refused", async () => {
+  const sameHead = provisionHarness({
+    findProfileByEmail: async () => ({ id: MATE }),
+    invitedBy: async () => HEAD,
+  });
+  assert.deepEqual(await provisionTeammate(sameHead.deps, input), {
+    ok: true,
+    profileId: MATE,
+    participantId: "W27/E/0100",
+  });
+  assert.equal(sameHead.calls.create, 0, "resume reuses the existing Auth identity");
+  assert.deepEqual(sameHead.calls.provision, [[MATE, HEAD, EVENT, true]], "the database validates and creates/resumes the invitation");
+
+  const differentHead = provisionHarness({
+    findProfileByEmail: async () => ({ id: MATE }),
+    invitedBy: async () => "99999999-9999-4999-8999-999999999999",
+  });
+  const result = await provisionTeammate(differentHead.deps, input);
+  assert.equal(!result.ok && result.code, "EXISTING_ACCOUNT");
+  assert.equal(differentHead.calls.create + differentHead.calls.provision.length, 0);
+});
+
+test("runtime invitation code has no teammate_has_password dependency", () => {
+  for (const file of [
+    "lib/teammates/invitation.ts",
+    "lib/teammates/server.ts",
+    "lib/actions/teammate-invite.ts",
+    "lib/actions/auth.ts",
+  ]) {
+    assert.doesNotMatch(read(file), /teammate_has_password/, file);
+  }
+});
+
 test("server wiring: online gate, consent, card checks, initial invite after the team RPC, visible resend", () => {
   const action = read("lib/actions/teammates.ts");
   assert.match(action, /^"use server";/);
@@ -270,7 +303,7 @@ test("server wiring: online gate, consent, card checks, initial invite after the
   assert.match(read("components/events/new-teammate-form.tsx"), /name="id_card"/);
 });
 
-test("acceptance flow: fragment token, one-time verify, session rotation, first password", () => {
+test("acceptance flow: fragment token, one-time verify, session rotation, chosen password", () => {
   const accept = read("lib/actions/teammate-invite.ts");
   assert.match(accept, /signOut\(\{ scope: "local" \}\)[\s\S]*verifyOtp\(\{ type: "recovery", token_hash: token \}\)/, "drop any old session before verifying");
   assert.match(accept, /updateUser\(\{ password/);
@@ -282,7 +315,26 @@ test("acceptance flow: fragment token, one-time verify, session rotation, first 
   assert.match(page, /window\.location\.hash/);
   assert.match(page, /history\.replaceState/);
   assert.match(page, /expired or was already used/);
-  assert.match(read("lib/actions/auth.ts"), /complete_my_teammate_invitation/, "sign-in/reset also record the claim");
+});
+
+test("all three successful password paths record the invitation claim", () => {
+  const accept = read("lib/actions/teammate-invite.ts");
+  assert.match(
+    accept,
+    /updateUser\(\{ password[\s\S]*complete_my_teammate_invitation/,
+    "invitation password setup records claimed_at",
+  );
+  const auth = read("lib/actions/auth.ts");
+  assert.match(
+    auth,
+    /signInWithPassword\(parsed\.data\)[\s\S]*complete_my_teammate_invitation/,
+    "ordinary password sign-in records claimed_at",
+  );
+  assert.match(
+    auth,
+    /updateUser\(\{[\s\S]*password: parsed\.data\.password[\s\S]*complete_my_teammate_invitation/,
+    "password reset/update records claimed_at",
+  );
 });
 
 test("no raw token or action link is persisted or logged anywhere in app source", () => {

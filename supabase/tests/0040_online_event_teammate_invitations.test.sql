@@ -3,7 +3,8 @@
 --  * events.is_online (not null, default false)
 --  * server_provision_teammate_invitation: service role only; online +
 --    team-enabled events; the Auth identity must have been provisioned for
---    THIS head (app metadata) and have no password; idempotent; consent.
+--    THIS head (app metadata); idempotent; consent. Auth's internally generated
+--    password is not claim state.
 --  * claim_teammate_invitation_send: the head of the invitee's current team
 --    or a Users-scope admin; one initial send, then deliberate resends after a
 --    cooldown; request-id idempotency; refuses claimed / banned identities.
@@ -63,11 +64,11 @@ create or replace function pg_temp.full_meta(p_n int) returns jsonb language sql
 
 -- 0 users-scope admin, 1 head, 2 existing participant, 3 & 6 & 8 provisioned
 -- invitees (of 1, 4, 1), 4 another head, 5 payments-only admin, 7 ordinary
--- pending signup, 9 invitee that already set a password.
+-- pending signup, 9 another same-head orphan.
 insert into auth.users (id, email, raw_user_meta_data) select pg_temp.u(n), 'i'||n||'@x.test', pg_temp.full_meta(n) from generate_series(0, 9) n;
 update auth.users set raw_app_meta_data = jsonb_build_object('wd_invited_by', pg_temp.u(1)) where id in (pg_temp.u(3), pg_temp.u(8), pg_temp.u(9));
 update auth.users set raw_app_meta_data = jsonb_build_object('wd_invited_by', pg_temp.u(4)) where id = pg_temp.u(6);
-update auth.users set encrypted_password = '$2a$10$hash' where id not in (pg_temp.u(3), pg_temp.u(6), pg_temp.u(7), pg_temp.u(8));
+update auth.users set encrypted_password = '$2a$10$hash';
 update public.profiles set approval_status = 'approved' where id in (pg_temp.u(0), pg_temp.u(1), pg_temp.u(2), pg_temp.u(4), pg_temp.u(5));
 update public.profiles set role = 'admin', admin_scopes = array['signups'] where id = pg_temp.u(0);
 update public.profiles set role = 'admin', admin_scopes = array['payments'] where id = pg_temp.u(5);
@@ -109,7 +110,7 @@ select pg_temp.expect_error($q$select pg_temp.provision(3, 1, 'off')$q$, 'EVENT_
 select pg_temp.expect_error($q$select pg_temp.provision(3, 1, 'os')$q$, 'EVENT_NOT_ONLINE_TEAM');
 select pg_temp.expect_error($q$select pg_temp.provision(3, 1, 'on', false)$q$, 'CONSENT_REQUIRED');
 select pg_temp.expect_error($q$select pg_temp.provision(7, 1, 'on')$q$, 'NOT_INVITABLE');
-select pg_temp.expect_error($q$select pg_temp.provision(9, 1, 'on')$q$, 'NOT_INVITABLE');
+
 select pg_temp.expect_error($q$select pg_temp.provision(3, 4, 'on')$q$, 'NOT_INVITABLE');
 select pg_temp.expect_error($q$select pg_temp.provision(2, 1, 'on')$q$, 'NOT_INVITABLE');
 select pg_temp.expect_error($q$select pg_temp.provision(1, 1, 'on')$q$, 'NOT_INVITABLE');
@@ -237,15 +238,15 @@ select pg_temp.as_user(1);
 select pg_temp.check((pg_temp.claim(3, 30))->>'status' = 'already_claimed', '8: resend refused after claim');
 select pg_temp.check((select bool_and(claimed) from public.teammate_invitation_status(array[pg_temp.u(3)])), '8: status shows claimed');
 reset role;
--- password set through another path (e.g. forgot-password) also counts as claimed
+-- Auth password state alone is not a claim; only complete_my_teammate_invitation is.
 update auth.users set encrypted_password = '$2a$10$other' where id = pg_temp.u(6);
 select pg_temp.age_sends(6);
 set role authenticated;
 select pg_temp.as_user(4);
-select pg_temp.check((pg_temp.claim(6, 31))->>'status' = 'already_claimed', '8: a password set elsewhere refuses resend');
+select pg_temp.check((pg_temp.claim(6, 31))->>'status' = 'claimed', '8: Auth password alone does not refuse resend');
 reset role;
-select pg_temp.check((select claimed_at is not null from public.teammate_invitations where profile_id = pg_temp.u(6)), '8: and is recorded as claimed');
-select pg_temp.check(pg_temp.sends(6) = 0, '8: no send claimed for a claimed identity');
+select pg_temp.check((select claimed_at is null from public.teammate_invitations where profile_id = pg_temp.u(6)), '8: password state does not mutate claimed_at');
+select pg_temp.check(pg_temp.sends(6) = 1, '8: one send is recorded for the still-unclaimed identity');
 
 -- ── 9. append-only, delivery log ───────────────────────────────────────────
 select pg_temp.expect_error($q$update public.teammate_invitation_sends set actor_kind = 'admin'$q$, 'APPEND_ONLY');

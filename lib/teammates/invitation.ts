@@ -142,7 +142,7 @@ export interface ProvisionDeps {
   findProfileByEmail(email: string): Promise<{ id: string } | null>;
   /** Auth app_metadata.wd_invited_by of an identity (null if none). */
   invitedBy(profileId: string): Promise<string | null>;
-  /** Admin createUser without a password; `{ exists: true }` if Auth already has the email. */
+  /** Admin createUser without a caller-supplied password; `{ exists: true }` if Auth already has the email. */
   createUser(args: { email: string; details: TeammateDetails; headId: string }): Promise<{ id: string } | { exists: true }>;
   /** server_provision_teammate_invitation (throws the database code). */
   provision(profileId: string, headId: string, eventId: string, consent: boolean): Promise<void>;

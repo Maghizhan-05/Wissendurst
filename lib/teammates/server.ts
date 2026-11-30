@@ -50,7 +50,9 @@ export async function provisionNewTeammate(args: {
         return typeof v === "string" ? v : null;
       },
       createUser: async ({ email, details, headId }) => {
-        // Created without any password; the teammate chooses their own via the invitation.
+        // No caller-supplied password: the teammate chooses their own via the invitation.
+        // Supabase may store an internal generated password; claimed_at, not that
+        // Auth column, records whether the teammate completed account setup.
         const { data, error } = await admin.auth.admin.createUser({
           email,
           email_confirm: true,

@@ -16,7 +16,8 @@ const teammateSchema = signupSchema.omit({ password: true });
  * Online + team events (0040): the signed-in head enters a teammate who has
  * no account yet with the SAME details sign-up requires (including the
  * college ID card) and confirms the teammate agreed. The server creates the
- * real identity (no password), activates it and hands back a team member;
+ * real identity without choosing a password for them, activates it and hands
+ * back a team member;
  * the head then submits the team as usual. An existing email is never
  * duplicated — the head is told to add them by participant ID.
  */
