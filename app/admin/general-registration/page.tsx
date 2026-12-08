@@ -5,6 +5,7 @@ import { PaymentBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/misc";
 import { GeneralRegistrationSettingsForm } from "@/components/admin/general-registration-settings-form";
 import { GeneralRegistrationEventsForm } from "@/components/admin/general-registration-events-form";
+import { DefaultEventUpiForm } from "@/components/admin/default-event-upi-form";
 import {
   getCoverageOptions,
   getGeneralRegistrationSettings,
@@ -12,8 +13,8 @@ import {
 } from "@/lib/data/general-registration";
 import { createClient } from "@/lib/supabase/server";
 import { defaultUpiId } from "@/lib/payment";
-import { getDefaultEventUpiId } from "@/lib/data/payment-settings";
-import { requireScope } from "@/lib/auth";
+import { getDefaultEventUpiId, getStoredDefaultEventUpiId } from "@/lib/data/payment-settings";
+import { getAdminAccess, requireScope } from "@/lib/auth";
 import { formatINR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin · General Registration" };
@@ -22,12 +23,16 @@ const REVIEW = new Set(["under_review", "uploaded", "duplicate"]);
 
 export default async function AdminGeneralRegistrationPage() {
   await requireScope("payments");
+  // Super admins (is_super_admin, never a participant ID) may edit the site
+  // default event UPI; other payments admins see it read-only (D-035).
+  const isSuper = (await getAdminAccess())?.isSuper === true;
   const supabase = await createClient();
-  const [settings, options, records, { data: upis }] = await Promise.all([
+  const [settings, options, records, { data: upis }, storedDefaultUpi] = await Promise.all([
     getGeneralRegistrationSettings(),
     getCoverageOptions(),
     listGeneralRegistrations(),
     supabase.from("events").select("upi_id").not("upi_id", "is", null),
+    getStoredDefaultEventUpiId(),
   ]);
   const storedDefault = await getDefaultEventUpiId();
   const eventUpiIds = Array.from(
@@ -87,6 +92,8 @@ export default async function AdminGeneralRegistrationPage() {
           </ul>
         )}
       </section>
+
+      <DefaultEventUpiForm stored={storedDefaultUpi} canEdit={isSuper} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <GeneralRegistrationSettingsForm settings={settings} eventUpiIds={eventUpiIds} />
