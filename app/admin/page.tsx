@@ -38,7 +38,8 @@ export default async function AdminOverviewPage() {
         </h1>
         <p className="mt-1 text-sm text-muted">
           Live snapshot of registrations and payments. Registration figures
-          count each solo registration or whole team once.
+          count each solo registration or whole team once. Revenue is verified
+          event payments only; General Registration fees are shown separately.
         </p>
       </div>
 
@@ -56,13 +57,14 @@ export default async function AdminOverviewPage() {
         </Link>
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-7">
         <StatCard label="Users" value={stats.users} tone="brand" />
         <StatCard label="Registrations" value={stats.registrations} tone="neutral" />
         <StatCard label="Verified" value={stats.verified} tone="success" />
         <StatCard label="Under review" value={stats.underReview} tone="warning" />
         <StatCard label="Duplicates" value={stats.duplicates} tone="alert" />
         <StatCard label="Revenue" value={formatINR(stats.revenuePaise)} tone="success" />
+        <StatCard label="General Registration collected" value={formatINR(stats.generalRegistrationCollectedPaise)} tone="brand" />
       </div>
 
       <section className="rounded-2xl border border-border bg-surface p-6">

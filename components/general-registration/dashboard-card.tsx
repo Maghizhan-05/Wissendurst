@@ -26,10 +26,10 @@ export function GeneralRegistrationCard({
           <p className="font-medium text-foreground">General Registration</p>
           <p className="mt-0.5 text-sm text-muted">
             {verified
-              ? "Verified — enrol in your included events for free."
+              ? "Verified — register for the selected events; each event's fee is paid separately."
               : gr
                 ? `${formatINR(gr.amount)} · finish or check your payment`
-                : `One payment of ${formatINR(fee)} covers every included event.`}
+                : `One payment of ${formatINR(fee)} makes you eligible for the selected events (event fees are paid separately).`}
           </p>
         </div>
       </div>

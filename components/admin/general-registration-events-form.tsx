@@ -27,15 +27,17 @@ export function GeneralRegistrationEventsForm({ options }: { options: Option[] }
   return (
     <Card className="space-y-4">
       <div>
-        <h2 className="font-display text-lg font-semibold text-foreground">Included events</h2>
+        <h2 className="font-display text-lg font-semibold text-foreground">Events that need General Registration</h2>
         <p className="mt-0.5 text-sm text-muted">
-          Participants without General Registration can&rsquo;t register or pay for these individually.
-          Verified participants enrol in each one for free (capacity and team rules still apply).
+          Participants without a verified General Registration can&rsquo;t register or pay for these events
+          (for team events, every member needs it). Verified participants register normally and pay each
+          event&rsquo;s normal fee, which is paid separately — solo/team pricing, price windows, Event Offers,
+          capacity and team rules all apply. Nobody is enrolled automatically.
         </p>
       </div>
       <form action={action} className="space-y-4">
         <fieldset>
-          <legend className="sr-only">Events included in General Registration</legend>
+          <legend className="sr-only">Events that need General Registration</legend>
           {options.length === 0 ? (
             <p className="text-sm text-muted">No events available.</p>
           ) : (
@@ -64,7 +66,7 @@ export function GeneralRegistrationEventsForm({ options }: { options: Option[] }
         </fieldset>
         <div className="flex justify-end">
           <Button type="submit" loading={pending}>
-            Save included events
+            Save selected events
           </Button>
         </div>
       </form>

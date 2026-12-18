@@ -254,7 +254,7 @@ export default async function EventPage({
                 <Badge tone="alert">Closed</Badge>
               )}
               {event.general_registration_covered && (
-                <Badge tone="brand">General Registration</Badge>
+                <Badge tone="brand">Needs General Registration</Badge>
               )}
               {spotsLeft != null && spotsLeft <= 5 && spotsLeft > 0 && (
                 <Badge tone="warning">{spotsLeft} spots left</Badge>

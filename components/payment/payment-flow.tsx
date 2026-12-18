@@ -109,7 +109,7 @@ export function PaymentFlow({
         title="Payment verified"
         body={
           general
-            ? "Your General Registration is verified. Enrol in each included event to reserve your seat."
+            ? "Your General Registration is verified. You can now register for the selected events — each event's fee is paid separately."
             : "Your spot is confirmed. See you at the event!"
         }
         cta={{ label: general ? "Choose my events" : "View my events", onClick: () => router.push(backHref) }}

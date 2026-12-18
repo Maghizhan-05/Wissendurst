@@ -72,7 +72,7 @@ function RegisterCtaBody({
   generalRegistrationCovered = false,
   generallyRegistered = false,
 }: {
-  /** Event is included in General Registration (0023). */
+  /** Event is selected for General Registration (0023): eligibility required. */
   generalRegistrationCovered?: boolean;
   /** The signed-in participant's General Registration is verified. */
   generallyRegistered?: boolean;
@@ -212,8 +212,8 @@ function RegisterCtaBody({
     );
   }
 
-  // Covered events are never paid individually: participants without a
-  // verified General Registration are sent there instead of the payment path.
+  // Selected events need a verified General Registration first (D-036); it
+  // only unlocks registration — the event is still paid at its normal price.
   if (generalRegistrationCovered && !generallyRegistered) {
     return (
       <section
@@ -221,11 +221,13 @@ function RegisterCtaBody({
         className="flex flex-col gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-5"
       >
         <h2 id={`gr-note-${eventId}`} className="flex items-center gap-2 font-medium text-foreground">
-          <Ticket className="size-4 text-brand" aria-hidden /> Included in General Registration
+          <Ticket className="size-4 text-brand" aria-hidden /> General Registration required
         </h2>
         <p className="text-sm text-muted">
-          This event isn&rsquo;t paid for individually. Complete General Registration once
-          {teamEnabled ? " (every team member needs it)" : ""}, then come back and enrol here for free.
+          Only participants with a verified General Registration can register for this event
+          {teamEnabled ? " — every team member needs it" : ""}. General Registration doesn&rsquo;t include
+          the event fee: once it&rsquo;s verified, register here and pay the event&rsquo;s normal price,
+          which is paid separately.
         </p>
         <ButtonLink
           href={isLoggedIn ? "/general-registration" : "/login?next=/general-registration"}
@@ -257,7 +259,8 @@ function RegisterCtaBody({
 
   const grNote = generalRegistrationCovered ? (
     <p className="inline-flex items-center gap-2 text-sm text-success">
-      <Ticket className="size-4" aria-hidden /> Included in your General Registration — enrolment is free.
+      <Ticket className="size-4" aria-hidden /> General Registration verified — you can register. The event
+      fee is paid separately.
     </p>
   ) : null;
 
@@ -291,7 +294,7 @@ function RegisterCtaBody({
       <input type="hidden" name="event_id" value={eventId} />
       <input type="hidden" name="slug" value={slug} />
       {grNote}
-      {discounted && !generalRegistrationCovered && (
+      {discounted && (
         <div className="inline-flex flex-wrap items-center gap-2.5 rounded-xl border border-success/30 bg-success/10 px-4 py-2.5 text-sm">
           <span className="text-muted line-through">{formatINR(fee)}</span>
           <span className="font-display text-lg font-semibold text-foreground">
@@ -303,9 +306,7 @@ function RegisterCtaBody({
         </div>
       )}
       <Button type="submit" size="lg" loading={pending} withArrow className="self-start">
-        {generalRegistrationCovered
-          ? "Enrol — included"
-          : fee === 0
+        {fee === 0
           ? "Register — Free"
           : discounted
             ? `Register — pay ${formatINR(finalFee)}`
