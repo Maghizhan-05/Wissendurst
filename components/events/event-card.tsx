@@ -26,12 +26,14 @@ export function EventCard({
   discountPaise?: number;
 }) {
   const isContainer = subEventCount > 0;
+  // Selected for General Registration (D-036): registration needs a verified
+  // General Registration, but the event keeps its normal price.
   const covered = !isContainer && Boolean(event.general_registration_covered);
   // Price for one person now, including any early/late bird or on-spot change.
   const fee = adjustedPrice(event.registration_fee, priceWindow?.adjustment ?? 0, 1);
-  const discounted = !covered && !isContainer && discountPaise > 0 && fee > 0;
+  const discounted = !isContainer && discountPaise > 0 && fee > 0;
   const finalFee = Math.max(fee - discountPaise, 0);
-  const windowBadge = !covered && !isContainer && priceWindow ? PRICE_WINDOW_LABELS[priceWindow.kind] : null;
+  const windowBadge = !isContainer && priceWindow ? PRICE_WINDOW_LABELS[priceWindow.kind] : null;
   return (
     <Link
       href={`/events/${event.slug}`}
@@ -60,7 +62,7 @@ export function EventCard({
           {discounted && (
             <Badge tone="success">Save {formatINR(discountPaise)}</Badge>
           )}
-          {covered && <Badge tone="brand">General Registration</Badge>}
+          {covered && <Badge tone="brand">Needs General Registration</Badge>}
           {windowBadge && <Badge tone="warning">{windowBadge}</Badge>}
         </div>
         {!event.is_live ? (
@@ -104,10 +106,6 @@ export function EventCard({
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted">
               <Layers className="size-3.5" /> {subEventCount} sub-event
               {subEventCount === 1 ? "" : "s"}
-            </span>
-          ) : covered ? (
-            <span className="text-sm font-medium text-muted">
-              Included in General Registration
             </span>
           ) : discounted ? (
             <span className="flex items-baseline gap-1.5">

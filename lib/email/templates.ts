@@ -184,7 +184,7 @@ export function generalRegistrationSubmittedEmail(
       `<p style="line-height:1.6;">We've received your General Registration payment of <strong>${formatINR(amountPaise)}</strong>${
         transactionId ? ` (UTR <span style="font-family:monospace;">${esc(transactionId)}</span>)` : ""
       }. An organizer will verify it shortly.</p>
-       <p style="line-height:1.6;color:#627775;">Once verified you'll receive a new General Registration participant ID, and you can enrol in every included event at no extra cost.</p>`,
+       <p style="line-height:1.6;color:#627775;">Once verified you'll receive a new General Registration participant ID and can register for the selected events. General Registration doesn't include event fees — each event is paid separately at its normal price.</p>`,
       { label: "View status", href: siteUrl("/general-registration") },
     ),
   };
@@ -202,7 +202,7 @@ export function generalRegistrationVerifiedEmail(
       `<p style="line-height:1.6;">Your General Registration payment is verified. Your participant ID is now ${pid(esc(newId))}${
         previousId ? ` (it replaces ${esc(previousId)}, which is no longer valid)` : ""
       }.</p>
-       <p style="line-height:1.6;">Next step: open each included event and choose <strong>Enrol</strong> — enrolment is free for you, but seats are limited and not reserved automatically.</p>`,
+       <p style="line-height:1.6;">Next step: open each selected event you want to join and choose <strong>Register</strong>. Each event's fee is paid separately at its normal price, and seats are limited and not reserved automatically.</p>`,
       { label: "Choose my events", href: siteUrl("/general-registration") },
     ),
   };

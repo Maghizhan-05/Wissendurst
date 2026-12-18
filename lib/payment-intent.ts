@@ -46,15 +46,20 @@ export function paymentBlockReason(
   >,
   state: Pick<RegistrationState, "expired_intent"> | null,
   eventArchived: boolean,
-  /** Event is included in General Registration (0023): never paid individually. */
+  /** Event is selected for General Registration (0023): eligibility required. */
   generalRegistrationCovered = false,
+  /**
+   * The payer holds a verified General Registration (0044, D-036). It only
+   * unlocks a selected event — the event is still paid at its normal price.
+   */
+  generallyRegistered = false,
 ): PaymentBlock {
   if (reg.team_id && !reg.is_team_head) return "team_member";
   if (eventArchived) return "archived";
   if (reg.registration_status === "cancelled") return "cancelled";
   if (reg.registration_status === "confirmed" || reg.payment_status === "verified")
     return "paid";
-  if (generalRegistrationCovered) return "general_registration";
+  if (generalRegistrationCovered && !generallyRegistered) return "general_registration";
   if (state?.expired_intent) return "expired";
   return null;
 }

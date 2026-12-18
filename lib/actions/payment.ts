@@ -12,6 +12,7 @@ import {
 } from "@/lib/constants";
 import { paymentBlockReason } from "@/lib/payment-intent";
 import { isBanned } from "@/lib/auth";
+import { isGeneralRegistrationId } from "@/lib/general-registration";
 import type { RegistrationRow } from "@/types/database";
 
 const SUBMIT_ERRORS: Record<string, string> = {
@@ -26,7 +27,7 @@ const SUBMIT_ERRORS: Record<string, string> = {
     "This registration was cancelled. Register again to take part.",
   ALREADY_PAID: "This registration is already paid and confirmed.",
   GENERAL_REGISTRATION_REQUIRED:
-    "This event is included in General Registration, so it isn't paid individually. Complete General Registration instead.",
+    "Only participants with a verified General Registration can pay for this event (for a team, every member needs it). Complete General Registration first, then pay the event fee here.",
   HOLD_EXPIRED:
     "Your seat hold expired. Register for the event again to renew it, then submit your payment.",
   EVENT_FULL:
@@ -87,7 +88,11 @@ export async function analyzeScreenshot(
 
   // Confirm the registration is the caller's (RLS scopes this select) and
   // that a payment can be submitted at all before storing anything.
-  const [{ data: reg, error: regError }, { data: states, error: statesError }] = await Promise.all([
+  const [
+    { data: reg, error: regError },
+    { data: states, error: statesError },
+    { data: me, error: meError },
+  ] = await Promise.all([
     supabase
       .from("registrations")
       .select(
@@ -96,6 +101,8 @@ export async function analyzeScreenshot(
       .eq("id", registrationId)
       .maybeSingle(),
     supabase.rpc("my_registration_states"),
+    // A verified General Registration (W27/GR id) unlocks selected events (D-036).
+    supabase.from("profiles").select("participant_id").eq("id", user.id).maybeSingle(),
   ]);
   const row = reg as
     | (Pick<
@@ -108,8 +115,8 @@ export async function analyzeScreenshot(
         | "payment_status"
       > & { event: { archived_at: string | null; general_registration_covered: boolean } | null })
     | null;
-  if (regError || statesError) {
-    console.error("payment submit: registration lookup failed:", regError ?? statesError);
+  if (regError || statesError || meError) {
+    console.error("payment submit: registration lookup failed:", regError ?? statesError ?? meError);
     return { ok: false, error: "We couldn't load your registration just now. Please try again." };
   }
   if (!row || row.profile_id !== user.id)
@@ -123,6 +130,7 @@ export async function analyzeScreenshot(
     state,
     Boolean(row.event?.archived_at),
     Boolean(row.event?.general_registration_covered),
+    isGeneralRegistrationId((me as { participant_id: string | null } | null)?.participant_id),
   );
   if (block === "general_registration")
     return { ok: false, error: SUBMIT_ERRORS.GENERAL_REGISTRATION_REQUIRED };

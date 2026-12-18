@@ -18,6 +18,7 @@ import { resolveEventUpiId } from "@/lib/data/events";
 import { upiQrDataUrl } from "@/lib/payment";
 import { getDefaultEventUpiId } from "@/lib/data/payment-settings";
 import { formatINR } from "@/lib/utils";
+import { isGeneralRegistrationId } from "@/lib/general-registration";
 import { teamRosterMode } from "@/lib/team-roster-mode";
 import { getTeammateInvitations } from "@/lib/data/teammate-invitations";
 import { WithdrawRegistration } from "@/components/registration/withdraw-registration";
@@ -47,8 +48,8 @@ const BLOCK_COPY: Record<
     body: "This registration was cancelled. Register for the event again if you'd like to take part.",
   },
   general_registration: {
-    title: "Included in General Registration",
-    body: "This event is covered by General Registration, so it isn't paid individually. Complete General Registration once, then enrol in this event for free.",
+    title: "General Registration required",
+    body: "Only participants with a verified General Registration can pay for this event (for a team, every member needs it). Complete General Registration first, then come back and pay the event fee here — General Registration doesn't include event fees.",
   },
   expired: {
     title: "Your seat hold expired",
@@ -75,6 +76,7 @@ export default async function PaymentPage({
     registration.state,
     Boolean(event.archived_at),
     event.general_registration_covered,
+    isGeneralRegistrationId(profile.participant_id),
   );
   const holdUntil = timedHoldDeadline(registration.state);
   const underReview =

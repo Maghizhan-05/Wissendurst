@@ -1,7 +1,7 @@
 -- Database behaviour test — run with `npm run test:db` (scripts/test-db.sh).
 -- 0023_general_registration: settings + dedicated UPI, coverage, gating of
--- solo/team/payment RPCs, free covered enrolment, GR intents with frozen
--- terms, global UTR claims, RLS matrix, atomic idempotent E -> GR conversion,
+-- solo/team/payment RPCs, paid covered enrolment for GR holders (0044, D-036),
+-- GR intents with frozen terms, global UTR claims, RLS matrix, atomic idempotent E -> GR conversion,
 -- released-E reuse (E0004 regression), rollback at every conversion step.
 \set ON_ERROR_STOP 1
 grant all on all tables in schema public to anon, authenticated, service_role;
@@ -16,6 +16,7 @@ drop function if exists public.set_my_profile_photo(text);  -- 0026 changed its 
 \ir ../migrations/0031_signup_resubmission_payment_retry.sql
 \ir ../migrations/0032_team_codes_price_windows.sql
 \ir ../migrations/0033_site_backgrounds.sql
+\ir ../migrations/0044_general_registration_eligibility_paid_events.sql  -- D-036: current pricing/payment rules
 update public.payment_destination_settings set default_event_upi_id = 'site.default@okbank';
 
 create or replace function pg_temp.expect_error(p_sql text, p_needle text) returns text
@@ -273,17 +274,18 @@ reset role;
 select pg_temp.check(pg_temp.pid_of(17) = 'W27/E/0004', '9: next approval receives W27/E/0004 although E0005..E0007 exist');
 select pg_temp.check(pg_temp.pid_of(18) = 'W27/E/0008', '9: then the fresh counter continues at W27/E/0008');
 
--- ── 10. covered enrolment for GR participants: free, but rules still apply ─
+-- ── 10. covered enrolment for GR participants: eligibility only (0044) ───
+-- The ordinary price, intent lifecycle, capacity and team rules all apply.
 set role authenticated;
 select pg_temp.as_user(13);
-select pg_temp.check((select solo_amount = 0 and solo_list = 50000 from public.my_offer_prices(array[pg_temp.ev('cov')])), '10: GR preview shows the covered event as free');
+select pg_temp.check((select solo_amount = 50000 and solo_list = 50000 from public.my_offer_prices(array[pg_temp.ev('cov')])), '10: GR preview shows the full covered-event price');
 select public.register_for_event(pg_temp.ev('cov'));
 select pg_temp.expect_error($q$select public.register_for_event(pg_temp.ev('cov'))$q$, 'ALREADY_REGISTERED');
 select pg_temp.expect_error($q$select public.register_for_event(pg_temp.ev('covteam'))$q$, 'TEAM_EVENT');
 select pg_temp.check((select solo_amount = 30000 from public.my_offer_prices(array[pg_temp.ev('plain')])), '10: uncovered events keep their price');
 reset role;
-select pg_temp.check((select amount = 0 and list_price = 50000 and registration_status = 'confirmed' and payment_status = 'verified'
-                      and hold_expires_at is null from pg_temp.reg(13, 'cov')), '10: covered enrolment confirmed at 0 (list price kept)');
+select pg_temp.check((select amount = 50000 and list_price = 50000 and registration_status = 'pending' and payment_status = 'unpaid'
+                      and hold_expires_at is not null from pg_temp.reg(13, 'cov')), '10: covered enrolment is a paid pending intent (never free)');
 -- second GR participant (user 14) to test capacity + teams
 set role authenticated;
 select pg_temp.as_user(14);
@@ -297,8 +299,9 @@ select pg_temp.expect_error($q$select public.register_team(pg_temp.ev('covteam')
 select public.register_team(pg_temp.ev('covteam'), array[pg_temp.u(13)], 'Test team');
 reset role;
 select pg_temp.check(pg_temp.pid_of(14) = 'W27/GR/0002', '10: second conversion gets W27/GR/0002');
-select pg_temp.check((select count(*) = 2 and bool_and(registration_status = 'confirmed' and amount = 0) from public.registrations
-                      where event_id = pg_temp.ev('covteam')), '10: GR team enrolment confirmed at 0 for both members');
+select pg_temp.check((select count(*) = 2 and bool_and(registration_status = 'pending' and payment_status = 'unpaid')
+                             and sum(amount) = 90000 and bool_or(is_team_head and amount = 90000) from public.registrations
+                      where event_id = pg_temp.ev('covteam')), '10: GR team enrolment is a pending intent; the head owes the team price');
 set role authenticated;
 select pg_temp.as_user(13);
 select pg_temp.expect_error($q$select public.register_team(pg_temp.ev('covteam'), array[pg_temp.u(14)], 'Test team')$q$, 'MEMBER_ALREADY_REGISTERED');

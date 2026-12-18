@@ -23,7 +23,7 @@ import { NO_CAPTURE_CLASS } from "@/lib/analytics/privacy";
 
 export const metadata: Metadata = {
   title: "General Registration",
-  description: "One payment that includes every covered Wissendurst'27 event.",
+  description: "One payment that makes you eligible to register for selected Wissendurst'27 events.",
 };
 
 export default async function GeneralRegistrationPage() {
@@ -46,7 +46,7 @@ export default async function GeneralRegistrationPage() {
           title="General Registration"
           description={
             settings.description ||
-            "Pay once and get access to every included event. You still choose and enrol in each event yourself — enrolment is free once your payment is verified."
+            "Pay once to become eligible for the selected events. General Registration doesn't include event fees: once your payment is verified, register for each event yourself and pay its normal price, which is paid separately."
           }
         />
 
@@ -84,7 +84,8 @@ export default async function GeneralRegistrationPage() {
                 {gr?.previous_participant_id && (
                   <> (replaces {gr.previous_participant_id})</>
                 )}
-                . Enrol in the events below — each is free for you, but seats are limited and are not reserved automatically.
+                . You can now register for the events below. Each event&rsquo;s fee is paid separately at its normal
+                price, and seats are limited and not reserved automatically.
               </Panel>
             ) : gr ? (
               <GrPayment gr={gr} participantId={profile.participant_id ?? ""} instructions={settings.instructions} />
@@ -99,8 +100,11 @@ export default async function GeneralRegistrationPage() {
             ) : (
               <Panel title={`Fee: ${formatINR(settings.fee)}`}>
                 <p>
-                  One payment covers {covered.length} event{covered.length === 1 ? "" : "s"}. You&rsquo;ll pay to a
-                  dedicated General Registration UPI account and upload your payment screenshot for review.
+                  One payment makes you eligible to register for {covered.length} selected{" "}
+                  {covered.length === 1 ? "event" : "events"}; each event&rsquo;s fee is paid separately when you
+                  register.
+                  You&rsquo;ll pay to a dedicated General Registration UPI account and upload your payment
+                  screenshot for review.
                 </p>
                 <div className="mt-5">
                   <StartGeneralRegistrationButton fee={settings.fee} />
@@ -111,10 +115,10 @@ export default async function GeneralRegistrationPage() {
 
           <section aria-labelledby="gr-events-heading">
             <h2 id="gr-events-heading" className="font-display text-xl font-semibold text-foreground">
-              Included events
+              Events that need General Registration
             </h2>
             {covered.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">No events have been included yet.</p>
+              <p className="mt-3 text-sm text-muted">No events have been selected yet.</p>
             ) : (
               <ul className="mt-4 space-y-3">
                 {covered.map((e) => {
@@ -134,11 +138,11 @@ export default async function GeneralRegistrationPage() {
                         {verified && (
                           isEnrolled ? (
                             <span className="shrink-0 rounded-full bg-success/12 px-2.5 py-1 text-xs font-medium text-success">
-                              Enrolled
+                              Registered
                             </span>
                           ) : (
                             <ButtonLink href={`/events/${e.slug}`} size="sm" variant="secondary">
-                              Enrol<span className="sr-only"> in {e.title}</span>
+                              Register<span className="sr-only"> for {e.title}</span>
                             </ButtonLink>
                           )
                         )}

@@ -33,7 +33,13 @@ export interface AdminStats {
   underReview: number;
   /** Registration units flagged as duplicate transactions. */
   duplicates: number;
+  /** Event revenue: verified event-registration payments only. */
   revenuePaise: number;
+  /**
+   * General Registration collected (D-036): verified General Registration
+   * payments only — an eligibility fee, never part of event revenue.
+   */
+  generalRegistrationCollectedPaise: number;
   /** Confirmed registration units per event. */
   perEvent: { title: string; count: number }[];
 }
@@ -55,7 +61,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   const supabase = await createClient();
   const admin = createAdminClient();
 
-  const [users, rows] = await Promise.all([
+  const [users, rows, grRows] = await Promise.all([
     countProfiles(),
     fetchAllRows<StatRow>("admin stats registrations", (from, to) =>
       admin
@@ -63,6 +69,14 @@ export async function getAdminStats(): Promise<AdminStats> {
         .select(
           "id, team_id, registration_status, payment_status, team:teams!team_id(member_count), event:events!registrations_event_id_fkey(title)",
         )
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ amount: number }>("admin stats general registrations", (from, to) =>
+      admin
+        .from("general_registrations")
+        .select("amount")
+        .eq("status", "verified")
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -81,6 +95,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     (s, r) => s + ((r as { amount: number }).amount ?? 0),
     0,
   );
+  const generalRegistrationCollectedPaise = grRows.reduce((s, r) => s + (r.amount ?? 0), 0);
 
   const byTitle = new Map<string, StatRow[]>();
   for (const r of confirmed) {
@@ -101,6 +116,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     underReview: byPayment("under_review"),
     duplicates: byPayment("duplicate"),
     revenuePaise,
+    generalRegistrationCollectedPaise,
     perEvent,
   };
 }

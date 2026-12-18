@@ -27,7 +27,7 @@ const RPC_ERRORS: Record<string, string> = {
   NOT_LIVE: "Registration for this event hasn't opened yet — coming soon.",
   REGISTRATION_CLOSED: "Registration for this event is closed.",
   GENERAL_REGISTRATION_REQUIRED:
-    "This event is included in General Registration. Complete General Registration first (every team member needs it too), then enrol here for free.",
+    "This event needs a verified General Registration (every team member needs it too). Complete General Registration first, then register here and pay the event fee — it isn't included in General Registration.",
   ALREADY_REGISTERED: "You're already registered for this event.",
   EVENT_FULL: "This event has reached capacity.",
   NOT_TEAM_EVENT: "This event isn't a team event.",

@@ -182,11 +182,11 @@ export async function saveGeneralRegistrationEvents(
   const ids = formData.getAll("event_id").map(String).filter((v) => /^[0-9a-f-]{36}$/i.test(v));
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_set_general_registration_events", { p_event_ids: ids });
-  if (error) return { ok: false, error: mapSettingsError(error.message, "Could not save the included events.") };
+  if (error) return { ok: false, error: mapSettingsError(error.message, "Could not save the selected events.") };
   revalidatePath("/admin/general-registration");
   revalidatePath("/general-registration");
   revalidatePath("/events", "layout");
-  return { ok: true, message: `${Number(data ?? 0)} event${Number(data) === 1 ? "" : "s"} included.` };
+  return { ok: true, message: `${Number(data ?? 0)} event${Number(data) === 1 ? "" : "s"} selected.` };
 }
 
 const REVIEW_ERRORS: Record<string, string> = {
