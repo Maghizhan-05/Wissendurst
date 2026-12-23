@@ -4,6 +4,8 @@ import type { HeatmapList } from "@/lib/analytics/heatmaps";
 import { ExceptionsChart, FunnelChart, Sparkline, TrafficChart } from "./charts";
 import { Breakdown, ExceptionTypes, Notice, Panel, RangeControl, SectionFailed, TopPaths, nf, pct } from "./panels";
 import { HeatmapGallery } from "./heatmaps";
+import { RegistrationConfirmationPanel } from "./registration-confirmation";
+import type { RegistrationConfirmation } from "@/lib/data/business-conversion";
 
 /**
  * The /admin/analytics composition (D-026), rendered from already-loaded,
@@ -13,10 +15,12 @@ export function AnalyticsView({
   range,
   result,
   heatmaps,
+  confirmation,
 }: {
   range: RangeDays;
   result: DashboardResult;
   heatmaps: HeatmapList;
+  confirmation: RegistrationConfirmation;
 }) {
   return (
     <div className="space-y-6">
@@ -27,12 +31,15 @@ export function AnalyticsView({
             <BarChart3 className="size-6 text-brand" aria-hidden /> Analytics
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted">
-            Anonymous, consent-based totals from the six public pages over the last {range} days. Aggregates only;
+            Registration confirmation below is read from the database. Everything after it is anonymous,
+            consent-based PostHog totals from the six public pages over the last {range} days — aggregates only;
             visitors, sessions, replays and error details stay in PostHog. Refreshed at most once a minute.
           </p>
         </div>
         <RangeControl range={range} />
       </header>
+
+      <RegistrationConfirmationPanel confirmation={confirmation} />
 
       {result.state === "not-configured" ? (
         <Notice title="Analytics dashboard not configured">
@@ -65,16 +72,22 @@ function Dashboard({ data }: { data: DashboardData }) {
   const daily = data.daily.ok ? data.daily.data.points : [];
   return (
     <>
-      <Kpis data={data} daily={daily} />
+      <div className="space-y-2">
+        <Kpis data={data} daily={daily} />
+        <p className="text-xs text-muted">
+          Anonymous free flow (PostHog): free-flow conversion is free_registration_confirmed ÷ registration_started.
+          Paid and admin-verified registrations are excluded; the Registration confirmation panel above is authoritative.
+        </p>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <Panel eyebrow="Daily" title="Traffic" className="lg:col-span-8">
           {data.daily.ok ? <TrafficChart points={data.daily.data.points} /> : <SectionFailed what="daily traffic" />}
         </Panel>
 
-        <Panel eyebrow="Registration" title="Funnel" className="lg:col-span-4">
+        <Panel eyebrow="Anonymous free flow · PostHog" title="Free-flow funnel" className="lg:col-span-4">
           {!data.funnel.ok ? (
-            <SectionFailed what="the registration funnel" />
+            <SectionFailed what="the free-flow funnel" />
           ) : (
             <div className="flex flex-1 flex-col">
               <FunnelChart started={data.funnel.data.started} confirmed={data.funnel.data.confirmed} />
@@ -86,7 +99,11 @@ function Dashboard({ data }: { data: DashboardData }) {
               <p className="mt-3 text-xs text-muted">
                 {data.funnel.data.mode === "funnel"
                   ? "registration_started → free_registration_confirmed, ordered, 14-day conversion window."
-                  : "Funnel query unavailable — showing event totals for the same two steps."}
+                  : "Funnel query unavailable — showing event totals for the same two steps."}{" "}
+                Anonymous, consenting visitors only. Starts include paid attempts, but only free or fully
+                discounted registrations confirmed instantly reach the second step.{" "}
+                <span className="text-foreground">Paid and admin-verified registrations are not represented</span> —
+                see Registration confirmation for those.
               </p>
             </div>
           )}
@@ -139,7 +156,7 @@ function Kpis({ data, daily }: { data: DashboardData; daily: { pageviews: number
     { label: "Sessions", value: nf.format(k.sessions), spark: daily.map((d) => d.sessions ?? 0), color: "var(--warning)" },
     { label: "Registrations started", value: nf.format(k.started) },
     { label: "Free confirmed", value: nf.format(k.confirmed) },
-    { label: "Conversion", value: conversion === null ? "—" : pct(conversion), accent: true },
+    { label: "Free-flow conversion", value: conversion === null ? "—" : pct(conversion), accent: true },
   ];
   return (
     <section
